@@ -72,6 +72,13 @@ def _power(a, b):
 OPS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
        ast.Div: lambda a, b: a / b, ast.Pow: _power}
 
+# Divisors seen while parsing. SymPy cancels (x-1)/(x-1) at once, so they are kept here.
+DIVISORS = []
+
+def _divisor(value):
+    if value.free_symbols and value not in DIVISORS:
+        DIVISORS.append(value)
+
 def _build(node):
     if isinstance(node, ast.Constant) and type(node.value) in (int, float):
         if type(node.value) is float and not math.isfinite(node.value):
@@ -84,7 +91,10 @@ def _build(node):
         value = _build(node.operand)
         return -value if isinstance(node.op, ast.USub) else value
     if isinstance(node, ast.BinOp) and type(node.op) in OPS:
-        return OPS[type(node.op)](_build(node.left), _build(node.right))
+        left, right = _build(node.left), _build(node.right)
+        if isinstance(node.op, ast.Div): _divisor(right)
+        if isinstance(node.op, ast.Pow) and right.is_number and right.is_negative: _divisor(left)
+        return OPS[type(node.op)](left, right)
     if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in FUNCTIONS
             and len(node.args) == 1 and not node.keywords):
         return FUNCTIONS[node.func.id](_build(node.args[0]))
@@ -145,12 +155,16 @@ def _solve_equation(equation, target=None):
         found = sp.solve(diff, unknown)
     except NotImplementedError:
         raise ValueError("No exact solution method is available for this equation.")
+    allowed = [v for v in found if not any(sp.simplify(d.subs(var, v)) == 0 for d in DIVISORS)]
+    removed, found = len(allowed) != len(found), allowed
     parts = [f"{var} ≈ {approx(v)}" if v.has(sp.CRootOf) else f"{var} = {show(v)}" for v in found]
     answer = ", ".join(parts) or "No solution found"
     steps = [f"Move all terms to one side and solve for {var}.", answer]
     if diff.has(sp.sin, sp.cos, sp.tan):
         steps.append("Trigonometric equations repeat: only principal solutions are listed, not every periodic one.")
-    worked = _polynomial_steps(diff, var)
+    if removed:
+        steps.insert(1, "A value that makes a denominator zero is not a solution, so it was rejected.")
+    worked = None if removed else _polynomial_steps(diff, var)
     if worked:
         steps = [steps[0]] + worked + ["All solutions: " + answer]
     return (answer, steps, _ideas(diff, var))
@@ -380,7 +394,10 @@ def _command(q):
 
 def solve_local_math(question):
     """Returns (answer, steps, concept notes)."""
+    DIVISORS.clear()
     result = _run(question)
+    notes = [f"Valid only where {show(d)} ≠ 0." for d in DIVISORS]
+    result[1].extend(n for n in notes if n not in result[1])
     if len(result) == 3:
         return result
     command, body, _ = _command(question.strip().rstrip("?. "))

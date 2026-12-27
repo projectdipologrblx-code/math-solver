@@ -10,10 +10,16 @@ export function route(input) {
     return exponentsOk ? { engine: "nerdamer", op: "expand", expression } : null;
   }
   const expression = text.replace(/^(?:calculate|compute|evaluate|what is)\s+/i, "");
-  const words = expression.match(/[a-z]+/gi) || [];
-  const allowed = words.every(w => /^(?:i|e|pi|sqrt|abs|det|inv|transpose)$/.test(w));
-  const needed = expression.includes("[") || words.includes("i");
-  return allowed && needed && !expression.includes("=") ? { engine: "mathjs", expression } : null;
+  const needed = expression.includes("[") || /(?<![a-z])i(?![a-z])/i.test(expression);
+  return needed ? mathjsJob(input) : null;
+}
+
+// What Math.js accepts here: numbers, matrices, i, e, pi and a few functions.
+export function mathjsJob(input) {
+  if (input.length > 200) return null;
+  const expression = input.replace(/[?.\s]+$/, "").replace(/^(?:calculate|compute|evaluate|what is)\s+/i, "");
+  const allowed = (expression.match(/[a-z]+/gi) || []).every(w => /^(?:i|e|pi|sqrt|abs|det|inv|transpose)$/.test(w));
+  return allowed && !expression.includes("=") ? { engine: "mathjs", expression } : null;
 }
 
 // 2x(x+1) -> 2*x*(x+1); xy -> x*y

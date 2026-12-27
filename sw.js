@@ -1,4 +1,4 @@
-const CACHE = "math-solver-shell-v10";
+const CACHE = "math-solver-shell-v11";
 const LIB_CACHE = "math-solver-libs-mathjs14.5.3-nerdamer1.1.13";
 const LIBS = [
   "https://cdn.jsdelivr.net/npm/mathjs@14.5.3/lib/browser/math.js",
@@ -13,7 +13,7 @@ const SHELL = [
   "/src/modules/arithmetic.js", "/src/modules/percentages.js",
   "/src/modules/statistics.js", "/src/engines/javascript.js",
   "/src/engines/pyodide.js", "/src/engines/sympy-worker.js",
-  "/src/engines/safe_math.py", "/src/engines/router.js", "/src/engines/polynomial.js", "/src/engines/manager.js", "/src/engines/fast.js", "/src/engines/fast-worker.js"
+  "/src/engines/safe_math.py", "/src/engines/router.js", "/src/engines/polynomial.js", "/src/engines/manager.js", "/src/engines/fast.js", "/src/engines/exact-det.js", "/src/engines/registry.js", "/src/engines/fast-worker.js"
 ];
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())

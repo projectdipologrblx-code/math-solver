@@ -1,3 +1,5 @@
+import { evaluateArithmetic } from "../engines/javascript.js";
+
 const pattern = /^(?:what is\s+)?([+-]?\d+(?:\.\d+)?)\s*%\s*of\s*([+-]?\d+(?:\.\d+)?)\??$/i;
 const format = value => {
   if (!Number.isFinite(value)) throw new Error("The result is outside the supported numerical range.");
@@ -12,7 +14,7 @@ export const percentageModule = {
     const percentage = Number(match[1]);
     const base = Number(match[2]);
     const decimal = percentage / 100;
-    const answer = format(decimal * base);
+    const answer = evaluateArithmetic(`(${match[1]})*(${match[2]})/100`);
     return {
       answer,
       engine: "JavaScript",

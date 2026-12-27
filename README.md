@@ -62,6 +62,10 @@ npx wrangler deploy
 - The service worker caches same-origin app files. Pyodide files from jsDelivr are saved after first use, so advanced math can work offline afterwards. The browser may evict them.
 - Browser memory and CPU are separate from Cloudflare Worker memory.
 
+- Automatic mode tries Nerdamer (verified) before SymPy for one-variable polynomial questions when SymPy is not downloaded.
+- Engine adapters live in `src/engines/registry.js`; a new engine is added there (plus the selector and download manager entries).
+- Arithmetic, percentages and means use BigInt fractions where possible; Math.js determinants are cross-checked exactly.
+
 ## Supported operations
 
 | Operation | Example |

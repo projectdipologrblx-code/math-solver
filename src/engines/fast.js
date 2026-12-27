@@ -1,4 +1,5 @@
 import { parse, equal, checkedFactors, polynomialText, rootOf, byValue, number } from "./polynomial.js";
+import { exactDeterminant } from "./exact-det.js";
 let worker;
 
 function run(message) {
@@ -61,11 +62,21 @@ function factorResult({ op, expression, variable: v }, output) {
 export async function solveFast(job, onStatus = () => {}, send = run, manual = false) {
   onStatus("Calculating…");
   if (job.engine === "mathjs") {
-    const { answer, checked } = await send(job);
+    let { answer, checked } = await send(job);
+    let note = checked ? "Check: the inverse times the original matrix gives the identity matrix." : "This is a numerical result and was not checked by a second engine.";
+    const det = exactDeterminant(job.expression);
+    if (det !== null) {
+      const [n, d = 1] = det.split("/").map(Number), value = n / d;
+      if (Math.abs(Number(answer) - value) <= 1e-10 * Math.abs(value)) note = "Check: exact fraction elimination agrees with this determinant.";
+      else {
+        note = `Check: Math.js returned ${answer} because of rounding; exact fraction elimination gives ${det}, shown here.`;
+        answer = det;
+      }
+    }
     return {
       answer, engine: "Math.js",
       steps: ["Read the matrix or complex-number expression.", "Apply the operations in order.", `Result: ${answer}.`,
-        checked ? "Check: the inverse times the original matrix gives the identity matrix." : "This is a numerical result and was not checked by a second engine."],
+        note],
       ideas: [job.expression.includes("[") ? "Matrix operations follow row-by-column rules, so order matters." : "A complex number has a real part and an imaginary part, with i² = −1."]
     };
   }
