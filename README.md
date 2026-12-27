@@ -7,6 +7,9 @@ A lightweight, text-only, browser-based mathematics solver. Cloudflare Workers s
 ```text
 math-solver/
 ├── index.html
+├── about.html
+├── terms.html
+├── privacy.html
 ├── styles.css
 ├── boot.js
 ├── sw.js
@@ -14,8 +17,13 @@ math-solver/
 ├── wrangler.jsonc
 └── src/
     ├── main.js
+    ├── meta.js          (displayed version; empty hides it)
+    ├── ui/
+    │   ├── chrome.js
+    │   └── notation.js
     ├── core/
-    │   └── solver.js
+    │   ├── solver.js
+    │   └── alternative.js
     ├── engines/
     │   ├── javascript.js
     │   └── pyodide.js
@@ -39,6 +47,10 @@ npm install --save-dev wrangler
 npx wrangler dev
 npx wrangler deploy
 ```
+
+## Pages
+
+`/about`, `/terms` and `/privacy` are static files; Cloudflare's default HTML handling serves them without the `.html` suffix. Update the Privacy Policy before changing where calculations happen.
 
 ## Runtime
 

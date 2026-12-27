@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="A private, browser-based mathematics solver.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#050a1f">
+  <meta name="description" content="A private, browser-based mathematics solver with step-by-step explanations.">
   <title>Math Solver</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="home">
   <div id="boot-screen" class="boot-screen" aria-live="polite">
-    <div class="boot-brand"><div class="brand-mark">∑</div><div><strong>MATH SOLVER</strong><span>LOCAL MATHEMATICS ENGINE</span></div></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">Σ</span><span>Math Solver</span></div>
     <div class="boot-center">
-      <div class="orbit"><span>∫</span></div>
-      <h1>Preparing your workspace</h1>
+      <div class="orbit" aria-hidden="true"><span>Σ</span></div>
+      <h2>Preparing your workspace</h2>
       <p id="boot-status">Loading application resources…</p>
       <div class="progress-track"><div id="boot-progress" class="progress-fill"></div></div>
       <small id="boot-detail">Starting up</small>
@@ -22,48 +22,91 @@
     <div class="boot-foot">Your questions are processed on this device.</div>
   </div>
 
-  <main id="app" class="app-shell" hidden>
+  <div id="app" class="app-shell" hidden>
     <header class="topbar">
-      <a class="brand" href="/" aria-label="Math Solver home"><span class="brand-mark small">∑</span><span>Math Solver</span></a>
-      <div class="top-actions"><span class="privacy"><i></i> On-device</span><button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">◐</button></div>
+      <a class="brand" href="/" aria-label="Math Solver home"><span class="brand-mark" aria-hidden="true">Σ</span><span>Math Solver</span></a>
+      <div class="top-actions">
+        <span class="version-pill" data-version hidden></span>
+        <details class="menu">
+          <summary aria-label="Menu"><span></span><span></span><span></span></summary>
+          <nav aria-label="Main"><a href="#solver">Solver</a><a href="#examples">Examples</a><a href="#about">About</a><a href="/about#updates">Update Logs</a></nav>
+        </details>
+      </div>
     </header>
 
-    <section class="hero">
-      <div class="eyebrow">YOUR PERSONAL MATHEMATICS WORKSPACE</div>
-      <h1>Math, made <span>understandable.</span></h1>
-      <p>Enter an expression or a supported question such as “Solve 2x + 8 = 20”. Get a result and a clear explanation.</p>
-    </section>
+    <main>
+      <section class="hero">
+        <div class="emblem" aria-hidden="true">
+          <i class="sym s1">π</i><i class="sym s2">∫</i><i class="sym s3">√</i><i class="sym s4">∞</i>
+          <span class="ring back"></span><span class="tile">Σ</span><span class="ring front"></span>
+        </div>
+        <h1>Math, made <span>understandable.</span></h1>
+        <p class="tagline">Solve. Learn. Improve.</p>
+      </section>
 
-    <section class="solver-card">
-      <div class="input-heading"><label for="question">Your question</label><span>TEXT ONLY</span></div>
-      <textarea id="question" rows="3" maxlength="1200" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Example: Solve 2x + 8 = 20&#10;For a system, put one equation per line"></textarea>
-      <div class="input-bottom">
-        <span id="input-hint">No account. No question uploads.</span>
-        <button id="solve-btn" class="primary-btn"><span>Solve question</span><b>→</b></button>
-      </div>
-      <div id="error" class="error" role="alert" hidden></div>
-    </section>
+      <section id="solver" class="solver" aria-label="Solver">
+        <div class="input-box">
+          <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></span>
+          <label class="sr-only" for="question">Your question</label>
+          <textarea id="question" rows="1" maxlength="1200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Enter a question…"></textarea>
+          <button id="solve-btn" class="solve-btn" type="button" aria-label="Solve" title="Solve (Ctrl+Enter)"><span aria-hidden="true">→</span></button>
+        </div>
+        <p class="privacy-note"><span aria-hidden="true">ⓘ</span> <span id="input-hint" role="status">No account. No question uploads.</span></p>
+        <div class="input-tools"><span>For a system, put one equation per line.</span><button id="clear-btn" type="button">Clear</button></div>
+        <div id="error" class="error" role="alert" hidden></div>
+      </section>
 
-    <section id="result-card" class="result-card" hidden aria-live="polite">
-      <div class="result-top"><div><div class="eyebrow">RESULT</div><h2>Your solution</h2></div><span id="engine-tag" class="engine-tag">LOCAL ENGINE</span></div>
-      <div id="answer" class="answer"></div>
-      <div id="steps-wrap" class="steps-wrap"><h3>Explanation</h3><ol id="steps"></ol></div>
-      <div id="result-note" class="result-note"></div>
-      <button id="copy-btn" class="secondary-btn">Copy solution</button>
-    </section>
+      <section id="result-card" class="result-card" hidden aria-live="polite">
+        <div class="result-top"><h2>Solution</h2><span id="engine-tag" class="engine-tag"></span></div>
+        <h3 class="label">Your problem</h3>
+        <div id="problem" class="problem"></div>
+        <h3 class="label">Answer</h3>
+        <div id="answer" class="answer"></div>
+        <div class="tabs" role="tablist" aria-label="Explanations">
+          <button type="button" role="tab" id="tab-standard" aria-controls="panel-standard">Standard Explanation</button>
+          <button type="button" role="tab" id="tab-alternative" aria-controls="panel-alternative">Alternative Methods</button>
+          <button type="button" role="tab" id="tab-other" aria-controls="panel-other">Other Explanation</button>
+        </div>
+        <div id="panel-standard" class="panel" role="tabpanel" aria-labelledby="tab-standard" tabindex="0"><ol id="steps" class="steps"></ol></div>
+        <div id="panel-alternative" class="panel" role="tabpanel" aria-labelledby="tab-alternative" tabindex="0" hidden><p id="alt-title" class="panel-title"></p><ol id="alt-steps" class="steps"></ol></div>
+        <div id="panel-other" class="panel" role="tabpanel" aria-labelledby="tab-other" tabindex="0" hidden><p id="other-text"></p><p>Check the interpretation if your question was ambiguous, and verify important results.</p></div>
+        <button id="copy-btn" class="secondary-btn" type="button">Copy solution</button>
+      </section>
 
-    <section class="examples">
-      <div class="section-heading"><div><div class="eyebrow">TRY AN EXAMPLE</div><h2>Start with a question</h2></div></div>
-      <div class="example-grid">
-        <button class="example" data-q="What is 15% of 450?"><span>％</span><b>Percentages</b><small>What is 15% of 450?</small></button>
-        <button class="example" data-q="Solve 2x + 8 = 20"><span>x</span><b>Algebra</b><small>Solve 2x + 8 = 20</small></button>
-        <button class="example" data-q="Differentiate x^3 + 2x"><span>∂</span><b>Calculus</b><small>Differentiate x³ + 2x</small></button>
-        <button class="example" data-q="Find the mean of 12, 18, 20, 30"><span>μ</span><b>Statistics</b><small>Find the mean of 12, 18, 20, 30</small></button>
-      </div>
-    </section>
+      <ul class="features">
+        <li class="f-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>Fast<br>Computation</li>
+        <li class="f-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9.500 4 6 4 3 5v14c3-1 6.500-1 9 1 2.500-2 6-2 9-1V5c-3-1-6.500-1-9 1zm0 0v14"/></svg>Step-by-Step<br>Explanations</li>
+        <li class="f-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg>Reliable<br>Results</li>
+      </ul>
 
-    <footer><span>Math Solver</span><span>Calculations stay in your browser.</span><button id="clear-btn">Clear question</button></footer>
-  </main>
+      <section id="examples" class="examples">
+        <h2>Try an example</h2>
+        <div class="example-grid">
+          <button type="button" class="example" data-q="What is 15% of 450?"><b>Percentages</b><small>What is 15% of 450?</small></button>
+          <button type="button" class="example" data-q="Solve 2x + 8 = 20"><b>Algebra</b><small>Solve 2x + 8 = 20</small></button>
+          <button type="button" class="example" data-q="Differentiate x^3 + 2x"><b>Calculus</b><small>Differentiate x³ + 2x</small></button>
+          <button type="button" class="example" data-q="Find the mean of 12, 18, 20, 30"><b>Statistics</b><small>Find the mean of 12, 18, 20, 30</small></button>
+        </div>
+      </section>
+
+      <section id="about" class="about">
+        <h2><span aria-hidden="true">✦</span> Perfect for Students</h2>
+        <p>Clear solutions and explanations for supported arithmetic, algebra, calculus and statistics problems. An independent solo project.</p>
+        <a href="/about">More about the project →</a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-brand"><span class="brand-mark" aria-hidden="true">Σ</span><strong>Math Solver</strong><span class="footer-version" data-version hidden></span></div>
+      <nav class="footer-links" aria-label="Legal and information">
+        <a href="/terms">Terms of Use</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/about">About Us</a>
+      </nav>
+      <p class="copyright">© 2026 Math Solver. All rights reserved.</p>
+    </footer>
+  </div>
+  <script type="module" src="/src/ui/chrome.js"></script>
   <script type="module" src="/src/main.js"></script>
   <script type="module" src="/boot.js"></script>
 </body>

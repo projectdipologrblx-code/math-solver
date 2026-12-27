@@ -1,34 +1,72 @@
 import { solveQuestion } from "./core/solver.js";
+import { alternativeFor } from "./core/alternative.js";
+import { setMath } from "./ui/notation.js";
 
 const $ = id => document.getElementById(id);
 const question = $("question");
 const solveButton = $("solve-btn");
 const resultCard = $("result-card");
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const HINT = "No account. No question uploads.";
+
+let current = null; // { question, result, alternative }
+// The SymPy worker handles one request at a time, so every solve goes through this flag.
+let busy = false;
+
+function setBusy(value) {
+  busy = value;
+  solveButton.disabled = value;
+  solveButton.setAttribute("aria-busy", String(value));
+  if (!value) $("input-hint").textContent = HINT;
+}
 
 function showError(message) {
   $("error").textContent = message;
   $("error").hidden = false;
+  hideResult();
+}
+
+function hideResult() {
+  current = null;
   resultCard.hidden = true;
 }
 
-function renderResult(result) {
-  $("error").hidden = true;
-  $("answer").textContent = result.answer;
-  $("engine-tag").textContent = result.engine.toUpperCase();
-  const list = $("steps");
-  list.replaceChildren();
-  for (const step of result.steps) {
+function renderSteps(list, steps) {
+  list.replaceChildren(...steps.map(step => {
     const item = document.createElement("li");
-    item.textContent = step;
-    list.append(item);
+    setMath(item, step);
+    return item;
+  }));
+}
+
+function selectTab(tab) {
+  for (const other of tabs) {
+    const selected = other === tab;
+    other.setAttribute("aria-selected", String(selected));
+    other.tabIndex = selected ? 0 : -1;
+    $(other.getAttribute("aria-controls")).hidden = !selected;
   }
-  $("result-note").textContent = "Calculated locally on this device. Check the interpretation if your question was ambiguous.";
+}
+
+function renderResult(input, result) {
+  current = { question: input, result, alternative: alternativeFor(input, result) };
+  $("error").hidden = true;
+  setMath($("problem"), input);
+  setMath($("answer"), result.answer);
+  $("engine-tag").textContent = result.engine;
+  renderSteps($("steps"), result.steps);
+  renderSteps($("alt-steps"), []);
+  $("alt-title").textContent = "";
+  $("tab-alternative").hidden = !current.alternative;
+  $("other-text").textContent = `This result was calculated on your device with ${result.engine}. ` +
+    "The explanation is a rule-based summary of the method, not a full derivation.";
+  selectTab($("tab-standard"));
   resultCard.hidden = false;
-  resultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function solve() {
-  if (solveButton.disabled) return;
+  if (busy) return;
   const value = question.value.trim();
   if (!value) {
     showError("Enter a mathematics question first.");
@@ -36,42 +74,81 @@ async function solve() {
     return;
   }
 
-  solveButton.disabled = true;
-  solveButton.querySelector("span").textContent = "Working…";
+  setBusy(true);
   $("error").hidden = true;
-
+  hideResult();
   try {
-    const result = await solveQuestion(value, message => {
-      $("input-hint").textContent = message;
-    });
-    renderResult(result);
+    const result = await solveQuestion(value, message => { $("input-hint").textContent = message; });
+    renderResult(value, result);
   } catch (error) {
     showError(error?.message || "We couldn't solve that question. Try a supported expression or equation.");
   } finally {
-    solveButton.disabled = false;
-    solveButton.querySelector("span").textContent = "Solve question";
-    $("input-hint").textContent = "No account. No question uploads.";
+    setBusy(false);
   }
 }
 
+async function loadAlternative() {
+  const shown = current;
+  if (busy || !shown?.alternative || shown.alternative.result) return;
+  setBusy(true);
+  $("alt-title").textContent = "Working…";
+  try {
+    const result = await solveQuestion(shown.alternative.question);
+    if (current !== shown) return;
+    shown.alternative.result = result;
+    $("alt-title").textContent = `Solving by ${shown.alternative.method}`;
+    renderSteps($("alt-steps"), result.steps);
+  } catch (error) {
+    if (current === shown) $("alt-title").textContent = error?.message || "The alternative method is unavailable.";
+  } finally {
+    setBusy(false);
+  }
+}
+
+// Grow the input with its content.
+function resize() {
+  question.style.height = "auto";
+  question.style.height = `${question.scrollHeight}px`;
+}
+
+function setQuestion(value) {
+  question.value = value;
+  resize();
+  question.focus();
+}
+
 solveButton.addEventListener("click", solve);
+question.addEventListener("input", resize);
 question.addEventListener("keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") solve();
 });
 document.querySelectorAll(".example").forEach(button => {
-  button.addEventListener("click", () => {
-    question.value = button.dataset.q;
-    question.focus();
-  });
+  button.addEventListener("click", () => setQuestion(button.dataset.q));
 });
 $("clear-btn").addEventListener("click", () => {
-  question.value = "";
-  resultCard.hidden = true;
+  hideResult();
   $("error").hidden = true;
-  question.focus();
+  setQuestion("");
+});
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    selectTab(tab);
+    if (tab.id === "tab-alternative") loadAlternative();
+  });
+  tab.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const visible = tabs.filter(t => !t.hidden);
+    const next = visible[(visible.indexOf(tab) + (event.key === "ArrowRight" ? 1 : -1) + visible.length) % visible.length];
+    event.preventDefault();
+    next.focus();
+    next.click();
+  });
 });
 $("copy-btn").addEventListener("click", async () => {
-  const text = `Answer: ${$("answer").textContent}\n\n${[...$("steps").children].map((item, index) => `${index + 1}. ${item.textContent}`).join("\n")}`;
+  if (!current) return;
+  // Copy the engine's plain notation so it can be typed back in.
+  const { result } = current;
+  const text = `Answer: ${result.answer}\n\n${result.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")}`;
   try {
     await navigator.clipboard.writeText(text);
     $("copy-btn").textContent = "Copied!";
@@ -80,4 +157,3 @@ $("copy-btn").addEventListener("click", async () => {
     $("copy-btn").textContent = "Copy unavailable";
   }
 });
-$("theme-toggle").addEventListener("click", () => document.body.classList.toggle("light"));
