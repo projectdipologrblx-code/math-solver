@@ -34,13 +34,14 @@
         <li>Loading the site and the advanced math engine still involves ordinary network requests.</li>
       </ul>
       <h2>Your questions and results</h2>
-      <p>Arithmetic, percentages and means are calculated with JavaScript. Algebra and calculus use SymPy running through Pyodide in a background worker inside your browser. The application does not intentionally save your expressions, and it has no server code that receives them. They remain on screen until you clear them, reload or leave the page; your browser may restore a page it has kept in memory. If you press “Copy solution”, the text goes to your device clipboard.</p>
+      <p>Arithmetic, percentages and means are calculated with JavaScript. Matrices and complex numbers use Math.js, and simple expansions use Nerdamer, both in your browser. Other algebra and calculus use SymPy running through Pyodide in a background worker inside your browser. The application does not intentionally save your expressions, and it has no server code that receives them. They remain on screen until you clear them, reload or leave the page; your browser may restore a page it has kept in memory. If you press “Copy solution”, the text goes to your device clipboard.</p>
       <h2>Server-side processing</h2>
       <p>There is currently no server-side calculation: no fallback service receives your expressions. If server-side processing is ever added for heavy operations, an expression would have to be transmitted to the server to be calculated, and this policy will be updated to describe it before it is used.</p>
       <h2>Network requests</h2>
       <ul>
         <li><strong>Site files</strong> are delivered by Cloudflare Workers. As with any website, the host receives technical details such as your IP address, browser type and the file requested, and may log them under its own policies.</li>
         <li><strong>The advanced engine</strong> (Pyodide, SymPy and related files) is downloaded from the jsDelivr network the first time you need it. jsDelivr receives similar technical details, but not your question.</li>
+        <li><strong>Math.js and Nerdamer</strong> are also downloaded from jsDelivr when first needed. Your question is not sent with these downloads.</li>
       </ul>
       <h2>Storage on your device</h2>
       <p>A service worker keeps copies of the app files and downloaded engine files in your browser cache, so the app loads faster and can work offline after first use. Your questions are not put in this cache. Your browser may remove it at any time, and you can clear it in your browser’s site-data settings.</p>

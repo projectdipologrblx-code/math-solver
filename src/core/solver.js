@@ -1,5 +1,7 @@
 import { modules } from "../modules/index.js";
 import { solveWithSympy } from "../engines/pyodide.js";
+import { route } from "../engines/router.js";
+import { solveFast } from "../engines/fast.js";
 
 // Cheap checks so that obviously unsupported text never triggers the Pyodide download.
 const WORDS = new Set(("solve simplify expand factor factorise factorize differentiate derivative derive integrate integral " +
@@ -22,6 +24,10 @@ export async function solveQuestion(question, onStatus = () => {}) {
     const result = mathModule.solve(input);
     if (result) return result;
   }
+
+  const job = route(input);
+  const fast = job && await solveFast(job, onStatus);
+  if (fast) return fast;
 
   checkAdvancedInput(input);
   return solveWithSympy(input, onStatus);
