@@ -1,0 +1,43 @@
+const CACHE = "math-solver-shell-v4";
+// Pinned Pyodide files, saved on first use. Keep the version in step with sympy-worker.js.
+const ENGINE = "math-solver-pyodide-0.27.7";
+const ENGINE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+const SHELL = [
+  "/", "/index.html", "/styles.css", "/boot.js", "/manifest.webmanifest",
+  "/src/main.js", "/src/core/solver.js", "/src/modules/index.js",
+  "/src/modules/arithmetic.js", "/src/modules/percentages.js",
+  "/src/modules/statistics.js", "/src/engines/javascript.js",
+  "/src/engines/pyodide.js", "/src/engines/sympy-worker.js",
+  "/src/engines/safe_math.py"
+];
+self.addEventListener("install", event => event.waitUntil(
+  caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
+));
+self.addEventListener("activate", event => event.waitUntil(
+  caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== ENGINE).map(key => caches.delete(key))))
+    .then(() => self.clients.claim())
+));
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  if (event.request.method === "GET" && url.href.startsWith(ENGINE_URL)) {
+    event.respondWith(caches.open(ENGINE).then(async cache => {
+      const saved = await cache.match(url.href);
+      if (saved) return saved;
+      // CORS mode, so failed downloads are visible and never cached.
+      const response = await fetch(url.href, { mode: "cors", credentials: "omit" });
+      if (response.ok) event.waitUntil(cache.put(url.href, response.clone()).catch(() => {}));
+      return response;
+    }));
+    return;
+  }
+  if (event.request.method !== "GET" || url.origin !== location.origin) return;
+  // Network first, so deployments are picked up; cache only as offline fallback.
+  event.respondWith(fetch(event.request).then(response => {
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy)));
+    }
+    return response;
+  }).catch(async () => (await caches.match(event.request)) ||
+    (event.request.mode === "navigate" && await caches.match("/index.html")) || Response.error()));
+});
