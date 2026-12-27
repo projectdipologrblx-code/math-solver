@@ -1,4 +1,4 @@
-const CACHE = "math-solver-shell-v4";
+const CACHE = "math-solver-shell-v5";
 // Pinned Pyodide files, saved on first use. Keep the version in step with sympy-worker.js.
 const ENGINE = "math-solver-pyodide-0.27.7";
 const ENGINE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";

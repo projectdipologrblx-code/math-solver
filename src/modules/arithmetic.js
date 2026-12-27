@@ -4,7 +4,7 @@ export const arithmeticModule = {
   name: "Arithmetic",
   solve(input) {
     let expression = input.trim()
-      .replace(/^(calculate|compute|evaluate)\s+/i, "")
+      .replace(/^(calculate|compute|evaluate|what is)\s+/i, "")
       .replace(/[×·]/g, "*")
       .replace(/[÷]/g, "/")
       .replace(/[−–]/g, "-")
@@ -13,7 +13,7 @@ export const arithmeticModule = {
       .replace(/[?=]$/, "")
       .trim();
 
-    if (!/^[\d\s.+\-*/%^()eE]+$/.test(expression) || !/\d/.test(expression) || /(^|[^\d.])e/i.test(expression)) return null;
+    if (!/^[\d\s.+\-*/%^()eE]+$/.test(expression) || !/\d/.test(expression) || /(^|[^\d.])e|e(?![+\-]?\d)/i.test(expression)) return null;
     const answer = evaluateArithmetic(expression);
     return {
       answer,

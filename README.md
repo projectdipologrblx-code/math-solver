@@ -43,15 +43,33 @@ npx wrangler deploy
 ## Runtime
 
 - SymPy runs in a Web Worker: 120 s load limit, 20 s calculation limit.
-- Input is parsed through an allowlist (no `sympify`). Variables: a b c n t x y z. Run tests with `node --test tests/*.test.mjs` and `python3 tests/test_safe_math.py`.
+- Input is parsed through an allowlist (no `sympify`). Variables: single letters a b c n t u v w x y z. Run tests with `node --test tests/*.test.mjs` and `python3 tests/test_safe_math.py`.
 - JavaScript handles arithmetic, percentages, and mean calculations.
 - Pyodide + SymPy are loaded only when a registered lightweight module does not handle a question.
 - Pyodide is fetched from jsDelivr on first advanced use.
 - The service worker caches same-origin app files. Pyodide files from jsDelivr are saved after first use, so advanced math can work offline afterwards. The browser may evict them.
 - Browser memory and CPU are separate from Cloudflare Worker memory.
 
+## Supported operations
+
+| Operation | Example |
+|---|---|
+| Arithmetic, percentages, mean | `2(3+4)`, `15% of 450`, `mean of 2, 4, 9` |
+| One equation | `Solve x^2 - 5x + 6 = 0`, `Solve a*x = b for x` |
+| Linear system (up to 4 variables) | One equation per line, or separated by `,` `;` `and` |
+| Simplify, expand, factor | `Simplify (x+3)(x-3) + 2x`, `Factor x^2 - 9` |
+| Derivative | `Differentiate sin(x^2)`, `d/dx x^3` |
+| Indefinite integral | `Integrate 6x(3x^2+2)^4` |
+| Definite integral | `Integrate x^2 + 2x from 1 to 4`, `∫ sin(x) dx between 0 and pi` |
+
+Systems accept `by substitution` or `using elimination` (worked steps for 2×2). Add `with respect to x` when an expression has several variables. Powers display as `^`.
+
+Implicit multiplication reads left to right: `1/2x` means `(1/2)*x`, and `xy` means `x*y`. A new operation that needs SymPy also needs its words added to the allowlist in `src/core/solver.js`.
+
 ## Current limitations
 
-This is a modular foundation, not a production-grade computer algebra system. Natural-language recognition is deliberately limited. Use explicit notation for symbolic operations, for example `Solve 2*x + 8 = 20` or `Differentiate x^3 + 2*x`.
-
-Before production, add broader category modules, and category-specific solution verification.
+- Linear systems only; no nonlinear systems or inequalities.
+- No improper integrals (infinite limits, or an integrand undefined anywhere on the interval, endpoints included).
+- Trigonometric equations list principal solutions only.
+- `sin^2(x)`, `sin x`, `|x|`, factorials, limits, matrices and word problems are not recognized.
+- Explanations are summaries, not full derivations.

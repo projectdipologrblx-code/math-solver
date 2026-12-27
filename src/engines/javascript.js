@@ -42,10 +42,11 @@ function parse(tokens) {
     if (++depth > 100) throw new Error("Expression is nested too deeply.");
     let left = atom();
     while (cursor < tokens.length) {
-      const operator = tokens[cursor].type;
+      const implicit = tokens[cursor].type === "("; // 2(3+4) means 2*(3+4)
+      const operator = implicit ? "*" : tokens[cursor].type;
       const precedence = PRECEDENCE[operator];
       if (!precedence || precedence < minimum) break;
-      cursor++;
+      if (!implicit) cursor++;
       const right = expression(precedence + (operator === "^" ? 0 : 1));
       left = { operator, left, right };
     }
