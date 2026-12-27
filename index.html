@@ -51,10 +51,13 @@
           <textarea id="question" rows="1" maxlength="1200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Enter a question…"></textarea>
           <button id="solve-btn" class="solve-btn" type="button" aria-label="Solve" title="Solve (Ctrl+Enter)"><span aria-hidden="true">→</span></button>
         </div>
+        <label class="engine-pick">Engine <select id="engine"><option value="auto">Automatic (recommended)</option><option value="sympy">SymPy</option><option value="nerdamer">Nerdamer</option><option value="mathjs">Math.js</option></select></label>
         <p class="privacy-note"><span aria-hidden="true">ⓘ</span> <span id="input-hint" role="status">No account. No question uploads.</span></p>
         <div class="input-tools"><span>For a system, put one equation per line.</span><button id="clear-btn" type="button">Clear</button></div>
         <div id="error" class="error" role="alert" hidden></div>
       </section>
+
+      <details class="engines"><summary>Manage engines</summary><ul id="engine-list"></ul><p>Downloads can be removed by your browser.</p></details>
 
       <section id="result-card" class="result-card" hidden aria-live="polite">
         <div class="result-top"><h2>Solution</h2><span id="engine-tag" class="engine-tag"></span></div>

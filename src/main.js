@@ -49,7 +49,7 @@ function selectTab(tab) {
 }
 
 function renderResult(input, result) {
-  current = { question: input, result, alternative: alternativeFor(input, result) };
+  current = { mode: $("engine").value, question: input, result, alternative: alternativeFor(input, result) };
   $("error").hidden = true;
   setMath($("problem"), input);
   setMath($("answer"), result.answer);
@@ -77,7 +77,7 @@ async function solve() {
   $("error").hidden = true;
   hideResult();
   try {
-    const result = await solveQuestion(value, message => { $("input-hint").textContent = message; });
+    const result = await solveQuestion(value, message => { $("input-hint").textContent = message; }, $("engine").value);
     renderResult(value, result);
   } catch (error) {
     showError(error?.message || "We couldn't solve that question. Try a supported expression or equation.");
@@ -92,7 +92,7 @@ async function loadAlternative() {
   setBusy(true);
   $("alt-title").textContent = "Working…";
   try {
-    const result = await solveQuestion(shown.alternative.question);
+    const result = await solveQuestion(shown.alternative.question, undefined, shown.mode);
     if (current !== shown) return;
     shown.alternative.result = result;
     $("alt-title").textContent = `Solving by ${shown.alternative.method}`;

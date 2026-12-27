@@ -1,4 +1,4 @@
-const CACHE = "math-solver-shell-v8";
+const CACHE = "math-solver-shell-v9";
 const LIB_CACHE = "math-solver-libs-mathjs14.5.3-nerdamer1.1.13";
 const LIBS = [
   "https://cdn.jsdelivr.net/npm/mathjs@14.5.3/lib/browser/math.js",
@@ -13,7 +13,7 @@ const SHELL = [
   "/src/modules/arithmetic.js", "/src/modules/percentages.js",
   "/src/modules/statistics.js", "/src/engines/javascript.js",
   "/src/engines/pyodide.js", "/src/engines/sympy-worker.js",
-  "/src/engines/safe_math.py", "/src/engines/router.js", "/src/engines/fast.js", "/src/engines/fast-worker.js"
+  "/src/engines/safe_math.py", "/src/engines/router.js", "/src/engines/manager.js", "/src/engines/fast.js", "/src/engines/fast-worker.js"
 ];
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
@@ -27,7 +27,7 @@ self.addEventListener("fetch", event => {
   if (event.request.method === "GET" && (url.href.startsWith(ENGINE_URL) || LIBS.includes(url.href))) {
     event.respondWith(caches.open(LIBS.includes(url.href) ? LIB_CACHE : ENGINE).then(async cache => {
       const saved = await cache.match(url.href);
-      if (saved) return saved;
+      if (saved && event.request.cache !== "reload") return saved;
       // CORS mode, so failed downloads are visible and never cached.
       const response = await fetch(url.href, { mode: "cors", credentials: "omit" });
       if (response.ok) event.waitUntil(cache.put(url.href, response.clone()).catch(() => {}));
