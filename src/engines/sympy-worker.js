@@ -15,7 +15,7 @@ onmessage = ({ data }) => {
     const solve = pyodide.globals.get("solve_local_math");
     result = solve(data);
     solve.destroy();
-    postMessage({ answer: result.get(0), steps: result.get(1).toJs() });
+    postMessage({ answer: result.get(0), steps: result.get(1).toJs(), ideas: result.get(2).toJs() });
   } catch (error) {
     const reason = String(error.message).match(/ValueError: (.*)/);
     postMessage({ error: reason ? reason[1] : "This expression could not be solved." });

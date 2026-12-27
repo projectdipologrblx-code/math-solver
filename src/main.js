@@ -58,8 +58,7 @@ function renderResult(input, result) {
   renderSteps($("alt-steps"), []);
   $("alt-title").textContent = "";
   $("tab-alternative").hidden = !current.alternative;
-  $("other-text").textContent = `This result was calculated on your device with ${result.engine}. ` +
-    "The explanation is a rule-based summary of the method, not a full derivation.";
+  setMath($("other-text"), result.ideas?.join(" ") || "This was calculated directly, using the steps in the standard explanation.");
   selectTab($("tab-standard"));
   resultCard.hidden = false;
   resultCard.scrollIntoView({ behavior: "smooth", block: "start" });

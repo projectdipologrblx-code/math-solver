@@ -25,5 +25,5 @@ export async function solveWithSympy(question, onStatus = () => {}) {
   onStatus("Calculating…");
   const data = await request(worker, question, 20000, "Calculation took too long and was stopped. Try a simpler expression.");
   if (data.error) throw new Error(data.error);
-  return { answer: data.answer, steps: data.steps, engine: "Pyodide + SymPy" };
+  return { answer: data.answer, steps: data.steps, ideas: data.ideas, engine: "Pyodide + SymPy" };
 }

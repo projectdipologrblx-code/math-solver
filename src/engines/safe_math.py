@@ -150,7 +150,10 @@ def _solve_equation(equation, target=None):
     steps = [f"Move all terms to one side and solve for {var}.", answer]
     if diff.has(sp.sin, sp.cos, sp.tan):
         steps.append("Trigonometric equations repeat: only principal solutions are listed, not every periodic one.")
-    return (answer, steps)
+    worked = _polynomial_steps(diff, var)
+    if worked:
+        steps = [steps[0]] + worked + ["All solutions: " + answer]
+    return (answer, steps, _ideas(diff, var))
 
 def _linear_text(expr, names):
     constant = expr.subs({v: 0 for v in names})
@@ -206,6 +209,52 @@ def _solve_system(equations, method=None):
         steps.append("Check: the values satisfy every equation.")
     answer = ", ".join(f"{n} = {show(v)}" + ("" if v.is_Integer else f" (≈ {approx(v)})") for n, v in solution.items())
     return (answer, steps)
+
+# ---------- Explanations ----------
+
+def _polynomial_steps(diff, var):
+    """Factor-based steps and multiplicities; nothing is claimed that SymPy did not produce."""
+    if not diff.is_polynomial(var) or diff.free_symbols != {var} or sp.degree(diff, var) < 2:
+        return []
+    steps = [f"Factor over the rationals: {show(sp.factor(diff))} = 0."]
+    for factor, power in sp.factor_list(diff)[1]:
+        roots = sp.roots(sp.Poly(factor, var))
+        if sum(roots.values()) != sp.degree(factor, var):
+            steps.append(f"{show(factor)} = 0 has no closed-form roots here, so no symbolic derivation is shown for it.")
+            continue
+        how = "" if sp.degree(factor, var) == 1 else " (quadratic formula or radicals)"
+        again = f", a root of multiplicity {power}" if power > 1 else ""
+        values = ", ".join(f"{var} = {show(r)}" for r in roots)
+        steps.append(f"Set {show(factor)} = 0{how}: {values}{again}.")
+        if any(r.is_real is False for r in roots):
+            steps.append("These include complex roots, which are not on the real number line.")
+    return steps
+
+def _ideas(diff, var):
+    notes = []
+    if diff.is_polynomial(var):
+        notes.append(f"A product is zero only when one of its factors is zero. By the factor theorem, r is a root exactly when ({var} - r) is a factor.")
+        if diff.free_symbols == {var}:
+            notes.append(f"This has degree {sp.degree(diff, var)}, so it has that many roots counting repeats and complex values.")
+    denominator = sp.denom(sp.together(diff))
+    if denominator.has(var):
+        notes.append(f"Dividing by zero is undefined, so any value making {show(denominator)} = 0 is excluded.")
+    if any(p.exp.is_Rational and not p.exp.is_integer and p.base.has(var) for p in diff.atoms(sp.Pow)):
+        notes.append("Squaring can create extraneous roots, so candidates must satisfy the original equation.")
+    if diff.has(sp.log):
+        notes.append("A logarithm needs a positive argument (over the reals), which restricts the allowed values.")
+    if diff.has(sp.sin, sp.cos, sp.tan):
+        notes.append("Sine and cosine repeat every 2*pi and tangent every pi, so one principal solution stands for a family.")
+    if diff.has(sp.Abs):
+        notes.append("abs(u) means u when u is at least 0 and -u otherwise, so each case is solved and checked separately.")
+    return notes or ["Doing the same reversible operation to both sides keeps the solutions unchanged."]
+
+IDEAS = {
+    "derivative": "A derivative is a rate of change. Sums split term by term, and nested functions use the chain rule.",
+    "integral": "Integration reverses differentiation. Differentiating the antiderivative should give back the integrand; limits use F(b) - F(a).",
+    "system": "A solution must satisfy every equation at once. In two variables, it is where the lines meet: once, never, or everywhere.",
+    "simplify": "Rewriting changes the form, not the value, wherever the original expression is defined.",
+}
 
 # ---------- Calculus ----------
 
@@ -330,6 +379,15 @@ def _command(q):
     return "", q, None
 
 def solve_local_math(question):
+    """Returns (answer, steps, concept notes)."""
+    result = _run(question)
+    if len(result) == 3:
+        return result
+    command, body, _ = _command(question.strip().rstrip("?. "))
+    key = command if command in ("derivative", "integral") else "system" if "=" in body else "simplify"
+    return (*result, [IDEAS[key]])
+
+def _run(question):
     q = question.strip().rstrip("?. ")
     if len(q) > 300:
         raise ValueError("Advanced questions are limited to 300 characters.")
