@@ -33,13 +33,18 @@ function runMath(source) {
   return { answer, checked };
 }
 
-onmessage = ({ data: { engine, expression } }) => {
+function runNerdamer(op, expression) {
+  const expanded = nerdamer(`expand(${expression})`).toString();
+  return { answer: op === "factor" || op === "solve" ? nerdamer(`factor(${expanded})`).toString() : expanded };
+}
+
+onmessage = ({ data: { engine, op, expression } }) => {
   try {
     if (!loaded.has(engine)) {
       try { importScripts(LIBS[engine]); } catch { return postMessage({ loadFailed: true }); }
       loaded.add(engine);
     }
-    postMessage(engine === "mathjs" ? runMath(expression) : { answer: nerdamer(`expand(${expression})`).toString() });
+    postMessage(engine === "mathjs" ? runMath(expression) : runNerdamer(op, expression));
   } catch (error) {
     postMessage({ error: String(error.message).slice(0, 200) });
   }

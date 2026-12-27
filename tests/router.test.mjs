@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { route, sameValue } from "../src/engines/router.js";
+import { route } from "../src/engines/router.js";
 import { solveFast } from "../src/engines/fast.js";
 
 test("routing", () => {
@@ -11,7 +11,6 @@ test("routing", () => {
 });
 test("wrong or failed Nerdamer results fall back to SymPy", async () => {
   const job = route("expand (x+1)^2");
-  assert.equal(sameValue(job.expression, "x^2+2x+1"), true);
   assert.equal((await solveFast(job, undefined, async () => ({ answer: "1+2*x+x^2" }))).engine, "Nerdamer");
   for (const answer of ["x^2+1", "(x+1)^2"]) assert.equal(await solveFast(job, undefined, async () => ({ answer })), null);
   assert.equal(await solveFast(job, undefined, async () => { throw new Error("x"); }), null);

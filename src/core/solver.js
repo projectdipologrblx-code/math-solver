@@ -1,7 +1,7 @@
 import { modules } from "../modules/index.js";
 import { solveWithSympy } from "../engines/pyodide.js";
 import { status } from "../engines/manager.js";
-import { route } from "../engines/router.js";
+import { route, nerdamerJob } from "../engines/router.js";
 import { solveFast } from "../engines/fast.js";
 
 // Cheap checks so that obviously unsupported text never triggers the Pyodide download.
@@ -23,7 +23,7 @@ export async function solveQuestion(question, onStatus = () => {}, mode = "auto"
 
   if (mode !== "auto") {
     let job;
-    if (mode === "nerdamer") job = route(input)?.engine === "nerdamer" && route(input);
+    if (mode === "nerdamer") job = nerdamerJob(input);
     else if (mode === "mathjs") {
       const expression = input.replace(/[?.\s]+$/, "").replace(/^(?:calculate|compute|evaluate|what is)\s+/i, "");
       const ok = (expression.match(/[a-z]+/gi) || []).every(w => /^(?:i|e|pi|sqrt|abs|det|inv|transpose)$/.test(w));
@@ -32,7 +32,7 @@ export async function solveQuestion(question, onStatus = () => {}, mode = "auto"
     if (mode !== "sympy" && !job) throw new Error(`${mode === "mathjs" ? "Math.js" : "Nerdamer"} does not support this question here. Choose Automatic or another engine.`);
     if ((await check(mode)).label !== "Installed") throw new Error("This engine is not downloaded. Open Manage engines below to download it, or choose Automatic.");
     if (mode === "sympy") return solveWithSympy(input, onStatus);
-    const result = await solveFast(job, onStatus, run);
+    const result = await solveFast(job, onStatus, run, true);
     if (!result) throw new Error("Nerdamer's result could not be verified. Choose Automatic or SymPy.");
     return result;
   }

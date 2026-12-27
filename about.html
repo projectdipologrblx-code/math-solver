@@ -43,6 +43,10 @@
       <h3>Unreleased</h3>
       <h4>New Features</h4>
       <ul><li>Engine selector (Automatic, SymPy, Nerdamer, Math.js). A chosen engine is never silently replaced.</li><li>Manage engines section to download, re-download and remove engines.</li></ul>
+      <h4>Bug Fixes</h4>
+      <ul><li>Manual Nerdamer mode now handles factoring, solving and simplifying one-variable polynomials, not only expanding.</li></ul>
+      <h4>Reliability</h4>
+      <ul><li>Nerdamer results are checked with exact arithmetic, including repeated roots. Equations with irrational or complex roots are declined in Nerdamer mode.</li><li>Manual Nerdamer mode reports loading and engine errors instead of a generic verification message.</li></ul>
       <h4>Security</h4>
       <ul><li>Engine files downloaded or selected manually are checked against pinned SHA-256 hashes.</li></ul>
       <h3>Version 1.2 · <time datetime="2026-12-27">December 27, 2026</time></h3>

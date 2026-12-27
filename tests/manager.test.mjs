@@ -23,7 +23,7 @@ test("download, integrity, corruption and removal", async () => {
   assert.equal(store.size, 0);
 });
 test("manual mode never switches engine", async () => {
-  await assert.rejects(solveQuestion("Solve x+1=2", undefined, "nerdamer"), /does not support/);
+  await assert.rejects(solveQuestion("Integrate x^2", undefined, "nerdamer"), /does not support/);
   await assert.rejects(solveQuestion("2+2", undefined, "mathjs"), /not downloaded/);
   await assert.rejects(solveQuestion("expand (x+1)^2", undefined, "nerdamer",
     { check: async () => ({ label: "Installed" }), fast: async () => ({ answer: "x" }) }), /could not be verified/);

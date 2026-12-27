@@ -1,6 +1,5 @@
 // Picks a lightweight engine from the shape of the question. SymPy stays the default.
-import { evaluateArithmetic } from "./javascript.js";
-
+import { parse } from "./polynomial.js";
 export function route(input) {
   if (input.length > 200) return null;
   const text = input.replace(/[?.\s]+$/, "");
@@ -8,7 +7,7 @@ export function route(input) {
   if (expand) {
     const expression = explicit(expand[1]);
     const exponentsOk = [...expression.matchAll(/\^\s*(\S+)/g)].every(m => /^\d+\)*$/.test(m[1]) && parseInt(m[1], 10) <= 20);
-    return exponentsOk ? { engine: "nerdamer", expression } : null;
+    return exponentsOk ? { engine: "nerdamer", op: "expand", expression } : null;
   }
   const expression = text.replace(/^(?:calculate|compute|evaluate|what is)\s+/i, "");
   const words = expression.match(/[a-z]+/gi) || [];
@@ -20,11 +19,23 @@ export function route(input) {
 // 2x(x+1) -> 2*x*(x+1); xy -> x*y
 export const explicit = s => s.replace(/\s+/g, "").replace(/([\da-z)])(?=[a-z(])/gi, "$1*").replace(/\)(?=\d)/g, ")*");
 
-// Independent check: both sides must give the same numbers at several points.
-export function sameValue(a, b) {
-  return [0.37, 1.73, -2.19].every(start => {
-    const at = s => Number(evaluateArithmetic(explicit(s).replace(/[a-z]/gi, v => `(${start + v.charCodeAt(0) % 7 / 10})`)));
-    const x = at(a), y = at(b);
-    return Math.abs(x - y) <= 1e-8 * Math.max(1, Math.abs(x), Math.abs(y));
-  });
+// Manual Nerdamer mode: one-variable polynomials only.
+export function nerdamerJob(input) {
+  if (input.length > 200) return null;
+  const match = input.replace(/[?.\s]+$/, "").match(/^(factor|factori[sz]e|solve|simplify|expand)\s+(.+)$/i);
+  if (!match) return null;
+  const op = match[1].toLowerCase().replace(/^factori.e$/, "factor");
+  let body = match[2], target;
+  if (op === "solve") {
+    const named = body.match(/^(.*?)\s+for\s+([abcntuvwxyz])$/i);
+    if (named) [, body, target] = named;
+  }
+  const sides = body.split("=");
+  if (sides.length !== (op === "solve" ? 2 : 1)) return null;
+  if (sides.some(s => !/^[\dabcntuvwxyz\s+\-*\/^()]+$/i.test(s) || !s.trim() || /\d\s+\d/.test(s))) return null;
+  const variables = [...new Set(body.match(/[a-z]/gi))];
+  if (variables.length !== 1 || (target && target !== variables[0])) return null;
+  const expression = op === "solve" ? `(${explicit(sides[0])})-(${explicit(sides[1])})` : explicit(body);
+  try { parse(expression); } catch { return null; }
+  return { engine: "nerdamer", op, expression, variable: variables[0] };
 }
