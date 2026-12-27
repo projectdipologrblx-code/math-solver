@@ -1,4 +1,4 @@
-const CACHE = "math-solver-shell-v12";
+const CACHE = "math-solver-shell-v14";
 const LIB_CACHE = "math-solver-libs-mathjs14.5.3-nerdamer1.1.13";
 const LIBS = [
   "https://cdn.jsdelivr.net/npm/mathjs@14.5.3/lib/browser/math.js",
@@ -9,7 +9,7 @@ const ENGINE = "math-solver-pyodide-0.27.7";
 const ENGINE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const SHELL = [
   "/", "/index.html", "/about", "/terms", "/privacy", "/styles.css", "/boot.js", "/manifest.webmanifest",
-  "/src/main.js", "/src/problem/interpret.js", "/src/problem/layers.js", "/src/problem/ui.js", "/src/meta.js", "/src/ui/chrome.js", "/src/ui/notation.js", "/src/core/alternative.js", "/src/core/solver.js", "/src/modules/index.js",
+  "/src/main.js", "/src/problem/interpret.js", "/src/problem/layers.js", "/src/problem/finance.js", "/src/problem/ui.js", "/src/meta.js", "/src/ui/chrome.js", "/src/ui/notation.js", "/src/core/alternative.js", "/src/core/solver.js", "/src/modules/index.js",
   "/src/modules/arithmetic.js", "/src/modules/percentages.js",
   "/src/modules/statistics.js", "/src/engines/javascript.js",
   "/src/engines/pyodide.js", "/src/engines/sympy-worker.js",

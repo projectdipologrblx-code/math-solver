@@ -1,13 +1,27 @@
 // Layers on top of interpret(): 1) tidy shorthand, 2) strict reading, 3) reuse earlier context,
 // 4) ranked alternative readings. Alternatives are only offered; the user picks one.
 import { interpret } from "./interpret.js";
+import { investment } from "./finance.js";
 
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, isang: 1, dalawang: 2, tatlong: 3, "apat na": 4, "limang": 5, "anim na": 6, "pitong": 7, "walong": 8, "siyam na": 9, "sampung": 10 };
 const PERIOD = /\b\d+\s*(?:na\s+)?(?:months?|buwan)\b/gi;
 
-export const tidy = text => text
-  .replace(new RegExp(`\\b(${Object.keys(WORDS).join("|")})(?=\\s+(?:na\\s+)?(?:months?|buwan)\\b)`, "gi"), w => WORDS[w.toLowerCase()])
-  .replace(/\b(\d+(?:\.\d+)?)\s*(?:k\b|thousand\b|libo\b)/gi, (_, n) => String(+(n * 1000).toFixed(6)));
+// K = thousand, M = million, B = billion. A lone "m" or "b" can mean metres etc.,
+// so those count only as capitals (5M) or after a peso sign (₱5m).
+const AMOUNT = /(₱\s*)?(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s*(?:thousand|libo|million|milyon|billion|bilyon)\b|[kKmMbB](?![a-zA-Z0-9]))/g;
+const SCALE = { k: 1e3, t: 1e3, l: 1e3, m: 1e6, b: 1e9 };
+
+function expand(text, seen) {
+  return text.replace(AMOUNT, (whole, peso = "", number, suffix) => {
+    if (/^[mb]$/.test(suffix) && !peso) return whole;
+    const value = +(number.replaceAll(",", "") * SCALE[suffix.trim()[0].toLowerCase()]).toFixed(6);
+    seen?.push(`Read "${whole.trim()}" as ${value.toLocaleString("en-US")}.`);
+    return `${peso}${value}`;
+  });
+}
+
+export const tidy = (text, seen) => expand(text, seen)
+  .replace(new RegExp(`\\b(${Object.keys(WORDS).join("|")})(?=\\s+(?:na\\s+)?(?:months?|buwan)\\b)`, "gi"), w => WORDS[w.toLowerCase()]);
 
 export function alternatives(text) {
   const clean = text.replace(/₱\s*\d{1,3}(?:,\d{3})+/g, m => m.replaceAll(",", ""));
@@ -44,9 +58,13 @@ export function alternatives(text) {
 
 export function interpretLayered(input) {
   const { language } = interpret(input); // length and empty checks, language of the whole text
+  const read = [];
+  const shares = language === "Cebuano" ? null : investment(tidy(input.trim(), read));
+  if (shares) return { language, questions: shares.map(q => ({ ...q, assumptions: [...q.assumptions, ...read], group: "investment" })) };
   let earlier = "", period = "";
   const questions = input.trim().split(/\n\s*\n|(?<=\?)[ \t]*\n/).filter(x => x.trim()).flatMap(raw => {
-    const block = tidy(raw.trim());
+    const conversions = [];
+    const block = tidy(raw.trim(), conversions);
     // A follow-up with no amounts of its own borrows the statements above it.
     const followUp = earlier && !/\d/.test(block.replace(PERIOD, ""));
     const data = followUp && block.match(PERIOD) ? earlier.replace(PERIOD, "") : earlier;
@@ -54,7 +72,7 @@ export function interpretLayered(input) {
     if (!followUp) period = block.match(PERIOD) ? ` For ${block.match(PERIOD)[0]}.` : "";
     if (!followUp) earlier = block.split(/(?<=[.?!])\s+/).filter(s => !/\?\s*$/.test(s)).join(" ");
     return interpret(text).questions.map(model => {
-      const note = followUp ? ["Uses the numbers from the problem above."] : [];
+      const note = [...conversions, ...(followUp ? ["Uses the numbers from the problem above."] : [])];
       return { ...model, source: raw.trim(), assumptions: [...(model.assumptions || []), ...note],
         options: language === "Cebuano" ? [] : alternatives(text).filter(o => o.expression !== model.expression).map(o => ({ ...o, assumptions: [...o.assumptions, ...note] })) };
     });

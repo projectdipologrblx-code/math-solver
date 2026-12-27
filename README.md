@@ -94,4 +94,6 @@ Implicit multiplication reads left to right: `1/2x` means `(1/2)*x`, and `xy` me
 
 Rule-based interpreter in `src/problem/`; no language model is downloaded. It reads word cues in free-form text (percentage, discount, sum/mean/median, monthly sales and expenses; ratio splits and symbolic commands are stricter), separate problems divided by a blank line, up to 5,000 characters. Cebuano is gated off. Explanations are in English.
 
-`layers.js` adds shorthand cleanup ("10k", "six months"), follow-up questions that reuse earlier numbers, and alternative readings the user can choose.
+`layers.js` adds shorthand cleanup (K, M, B, "six months"), follow-up questions that reuse earlier numbers, and alternative readings the user can choose.
+
+`finance.js` handles share investments: cost, market value, capital gain, dividends, profit and return.
