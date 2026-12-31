@@ -97,3 +97,16 @@ Rule-based interpreter in `src/problem/`; no language model is downloaded. It re
 `layers.js` adds shorthand cleanup (K, M, B, "six months"), follow-up questions that reuse earlier numbers, and alternative readings the user can choose.
 
 `finance.js` handles share investments: cost, market value, capital gain, dividends, profit and return.
+
+## Problem Mode language model
+
+- Model: `Xenova/paraphrase-multilingual-MiniLM-L12-v2` (8-bit ONNX, Apache-2.0), run by Transformers.js 3.8.1 (Apache-2.0) on ONNX Runtime Web (MIT), WASM only.
+- Role: orders candidate readings. It never calculates, adds values or picks for the user.
+- Download: starts on page load (on Data Saver, when Problem Mode opens). Roughly 130 MB, not measured. Cached in the Cache API; the browser may still evict it.
+- Languages: English, Filipino and Taglish use the existing rules. Cebuano stays gated. Model quality is untested for all of them.
+- New language: add its key in `src/problem/knowledge.js` and to `phrases()`, then test.
+- Not done yet: WebGPU, pinned model revision and checksums, model-based entity extraction, rate-of-change and what-if questions.
+
+## Everyday wording
+
+`src/problem/everyday.js` reads buy-and-sell totals, quantity × price, average rate of change, and doubling, tripling or halving a stated value (English; buy-and-sell also in Taglish). It asks when a number has no role or the meaning is unclear. Cebuano stays gated.

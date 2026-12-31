@@ -2,6 +2,7 @@
 // 4) ranked alternative readings. Alternatives are only offered; the user picks one.
 import { interpret } from "./interpret.js";
 import { investment } from "./finance.js";
+import { everyday, fixTypos } from "./everyday.js";
 
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, isang: 1, dalawang: 2, tatlong: 3, "apat na": 4, "limang": 5, "anim na": 6, "pitong": 7, "walong": 8, "siyam na": 9, "sampung": 10 };
 const PERIOD = /\b\d+\s*(?:na\s+)?(?:months?|buwan)\b/gi;
@@ -64,13 +65,16 @@ export function interpretLayered(input) {
   let earlier = "", period = "";
   const questions = input.trim().split(/\n\s*\n|(?<=\?)[ \t]*\n/).filter(x => x.trim()).flatMap(raw => {
     const conversions = [];
-    const block = tidy(raw.trim(), conversions);
+    const block = fixTypos(tidy(raw.trim(), conversions), conversions);
     // A follow-up with no amounts of its own borrows the statements above it.
     const followUp = earlier && !/\d/.test(block.replace(PERIOD, ""));
     const data = followUp && block.match(PERIOD) ? earlier.replace(PERIOD, "") : earlier;
     const text = followUp ? `${data} ${block}${block.match(PERIOD) || data.match(PERIOD) ? "" : period}` : block;
     if (!followUp) period = block.match(PERIOD) ? ` For ${block.match(PERIOD)[0]}.` : "";
     if (!followUp) earlier = block.split(/(?<=[.?!])\s+/).filter(s => !/\?\s*$/.test(s)).join(" ");
+    const plain = language === "Cebuano" ? null : everyday(text);
+    if (plain) return plain.map(model => ({ ...model, source: raw.trim(), assumptions: [...(model.assumptions || []), ...conversions],
+      options: (model.options || []).map(o => ({ ...o, source: raw.trim(), assumptions: [...o.assumptions, ...conversions] })) }));
     return interpret(text).questions.map(model => {
       const note = [...conversions, ...(followUp ? ["Uses the numbers from the problem above."] : [])];
       return { ...model, source: raw.trim(), assumptions: [...(model.assumptions || []), ...note],
